@@ -15,6 +15,8 @@
 // 外部变量：IM测试结果（在main.c中定义）
 extern bool im_test_result;
 extern bool im_test_done;
+extern bool t6_test_result;
+extern bool t6_test_done;
 
 static const char *TAG = "VADC";
 
@@ -271,17 +273,20 @@ void voltage_adc_load_default_calibration(void)
 void voltage_adc_send_payload(const uint16_t voltages[8])
 {
     // Send as JSON payload via USB-Serial-JTAG, including IM test result
-    char payload[300];
+    char payload[400];
     int len = snprintf(payload, sizeof(payload),
         "VOLTAGE_ADC: {"
         "\"ch1\":%u,\"ch2\":%u,\"ch3\":%u,\"ch4\":%u,"
         "\"ch5\":%u,\"ch6\":%u,\"ch7\":%u,\"ch8\":%u,"
-        "\"im_tested\":%s,\"im_pass\":%s"
+        "\"im_tested\":%s,\"im_pass\":%s,"
+        "\"t6_tested\":%s,\"t6_pass\":%s"
         "}\r\n",
         voltages[0], voltages[1], voltages[2], voltages[3],
         voltages[4], voltages[5], voltages[6], voltages[7],
         im_test_done ? "true" : "false",
-        im_test_result ? "true" : "false"
+        im_test_result ? "true" : "false",
+        t6_test_done ? "true" : "false",
+        t6_test_result ? "true" : "false"
     );
     
     if (len > 0 && len < sizeof(payload)) {
