@@ -15,7 +15,7 @@
 static const char *TAG = "JIG";
 
 // Firmware version
-#define FIRMWARE_VERSION "V20261125-plusV2"
+#define FIRMWARE_VERSION "V20261202-plusV2"
 
 // plusV2 DUT: RS485 在 DUT 的 MCU 侧已断开，治具不再发送 RS485 测试帧
 #ifndef JIG_ENABLE_RS485
@@ -206,7 +206,7 @@ static void console_task(void *arg)
                         uint16_t voltages[8] = {0};
                         bool ok = voltage_adc_read_all(voltages);
                         if (ok) {
-                            voltage_adc_send_payload(voltages);
+                            voltage_adc_send_payload(voltages, false);
                             usj_write("JIG: Voltage read OK\r\n");
                         } else {
                             usj_write("JIG: Voltage read FAILED\r\n");
@@ -242,7 +242,7 @@ static void console_task(void *arg)
                         bool voltage_ok = voltage_adc_read_all(voltages);
                         
                         if (voltage_ok) {
-                            voltage_adc_send_payload(voltages);
+                            voltage_adc_send_payload(voltages, true);
                             usj_write("[VOLTAGE ADC] Payload sent to GUI\r\n");
                         } else {
                             usj_write("[VOLTAGE ADC] Read FAILED\r\n");
@@ -259,6 +259,20 @@ static void console_task(void *arg)
                         usj_write(summary);
                         usj_write("JIG: Waiting for next !GUI_REQUEST_DATA...\r\n");
                         usj_write("========================================\r\n\r\n");
+
+                        // 丢弃测试期间堆积的请求（旧版 GUI 每 500 ms 发一次），避免测完后又连跑多轮
+                        {
+                            uint8_t junk[64];
+                            int n, dropped = 0;
+                            while ((n = usb_serial_jtag_read_bytes(junk, sizeof(junk), 0)) > 0) {
+                                dropped += n;
+                            }
+                            if (dropped > 0) {
+                                char m[64];
+                                snprintf(m, sizeof(m), "JIG: dropped %d bytes received while busy\r\n", dropped);
+                                usj_write(m);
+                            }
+                        }
                     } else if (!strcmp(cmd, "VERSION")) {
                         usj_write("JIG: Firmware Version ");
                         usj_write(FIRMWARE_VERSION);

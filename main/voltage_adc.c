@@ -270,11 +270,23 @@ void voltage_adc_load_default_calibration(void)
     ESP_LOGI(TAG, "Calibration loaded. Test your channels and adjust as needed.");
 }
 
-void voltage_adc_send_payload(const uint16_t voltages[8])
+void voltage_adc_send_payload(const uint16_t voltages[8], bool include_tests)
 {
-    // Send as JSON payload via USB-Serial-JTAG, including IM test result
+    // Send as JSON payload via USB-Serial-JTAG.
+    // IM/T6 results are only attached for !GUI_REQUEST_DATA, where the tests were just run;
+    // !VOLTAGE only reads voltages, so it must not report (possibly stale) test results.
     char payload[400];
-    int len = snprintf(payload, sizeof(payload),
+    int len;
+    if (!include_tests) {
+        len = snprintf(payload, sizeof(payload),
+            "VOLTAGE_ADC: {"
+            "\"ch1\":%u,\"ch2\":%u,\"ch3\":%u,\"ch4\":%u,"
+            "\"ch5\":%u,\"ch6\":%u,\"ch7\":%u,\"ch8\":%u"
+            "}\r\n",
+            voltages[0], voltages[1], voltages[2], voltages[3],
+            voltages[4], voltages[5], voltages[6], voltages[7]);
+    } else {
+    len = snprintf(payload, sizeof(payload),
         "VOLTAGE_ADC: {"
         "\"ch1\":%u,\"ch2\":%u,\"ch3\":%u,\"ch4\":%u,"
         "\"ch5\":%u,\"ch6\":%u,\"ch7\":%u,\"ch8\":%u,"
@@ -288,6 +300,7 @@ void voltage_adc_send_payload(const uint16_t voltages[8])
         t6_test_done ? "true" : "false",
         t6_test_result ? "true" : "false"
     );
+    }
     
     if (len > 0 && len < sizeof(payload)) {
         usb_serial_jtag_write_bytes((const uint8_t*)payload, len, pdMS_TO_TICKS(100));

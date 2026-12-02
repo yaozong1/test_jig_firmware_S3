@@ -51,6 +51,7 @@ void voltage_adc_load_default_calibration(void);
 bool voltage_adc_read_all(uint16_t voltages[8]);
 
 // Send voltage data via USB-Serial-JTAG as JSON payload
-void voltage_adc_send_payload(const uint16_t voltages[8]);
+// include_tests: true = 附带 IM/T6 结果（!GUI_REQUEST_DATA）；false = 只发电压（!VOLTAGE）
+void voltage_adc_send_payload(const uint16_t voltages[8], bool include_tests);
 
 #endif // VOLTAGE_ADC_H
